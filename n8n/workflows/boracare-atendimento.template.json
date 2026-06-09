@@ -1,0 +1,368 @@
+{
+  "name": "BoraCare - Atendimento WhatsApp",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "boracare-webhook",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "node-webhook",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 320],
+      "webhookId": "boracare-webhook"
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "boracare-webhook",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "node-webhook-verify",
+      "name": "Webhook Verify",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 60],
+      "webhookId": "boracare-webhook-verify"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-verify-token",
+              "leftValue": "={{ $json.query['hub.verify_token'] }}",
+              "rightValue": "={{ $env.WHATSAPP_VERIFY_TOKEN }}",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-verify-if",
+      "name": "Token Válido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [460, 60]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.query['hub.challenge'] }}",
+        "options": {}
+      },
+      "id": "node-verify-ok",
+      "name": "Responder Challenge",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [680, 0]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "Forbidden",
+        "options": { "responseCode": 403 }
+      },
+      "id": "node-verify-deny",
+      "name": "Responder 403",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [680, 140]
+    },
+    {
+      "parameters": {
+        "jsCode": "@@NORMALIZAR@@"
+      },
+      "id": "node-normalizar",
+      "name": "Normalizar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 320]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO conversation_state (phone) VALUES ($1) ON CONFLICT (phone) DO UPDATE SET phone = conversation_state.phone RETURNING *;",
+        "options": {
+          "queryReplacement": "={{ $json.phone }}"
+        }
+      },
+      "id": "node-buscar",
+      "name": "Buscar Estado",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [680, 320],
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_POSTGRES_CRED",
+          "name": "Postgres BoraCare"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "@@MAQUINA@@"
+      },
+      "id": "node-maquina",
+      "name": "Máquina de Estados",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 320]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-finalizar",
+              "leftValue": "={{ $json.finalizar }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-if",
+      "name": "Finalizar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1120, 320]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT next_protocol() AS protocolo;",
+        "options": {}
+      },
+      "id": "node-protocolo",
+      "name": "Gerar Protocolo",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [1340, 180],
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_POSTGRES_CRED",
+          "name": "Postgres BoraCare"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const proto = $json.protocolo;\nconst sm = $('Máquina de Estados').first().json;\nconst reply = (sm.reply || '').replace('{{PROTOCOLO}}', proto);\nreturn [{ json: Object.assign({}, sm, { protocolo: proto, reply: reply }) }];"
+      },
+      "id": "node-aplicar",
+      "name": "Aplicar Protocolo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1560, 180]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.GOOGLE_SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gid=0",
+          "cachedResultName": "Atendimentos"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Protocolo": "={{ $json.protocolo }}",
+            "DataHora": "={{ $now.setZone('America/Belem').toFormat('dd/MM/yyyy HH:mm') }}",
+            "Telefone": "={{ $json.phone }}",
+            "Nome": "={{ $json.nome }}",
+            "Trilha": "={{ $json.trilha }}",
+            "Categoria": "={{ $json.categoria }}",
+            "Dados": "={{ $json.dadosResumo }}",
+            "Status": "={{ $json.status }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "node-sheets",
+      "name": "Registrar Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1780, 180],
+      "credentials": {
+        "googleApi": {
+          "id": "REPLACE_GOOGLE_CRED",
+          "name": "Google Service Account BoraCare"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: $('Aplicar Protocolo').first().json }];"
+      },
+      "id": "node-restaurar",
+      "name": "Restaurar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2000, 180]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: $json }];"
+      },
+      "id": "node-consolidar",
+      "name": "Consolidar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1340, 460]
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "list",
+          "value": "conversation_state"
+        },
+        "operation": "upsert",
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "phone": "={{ $('Consolidar').item.json.phone }}",
+            "etapa": "={{ $('Consolidar').item.json.etapa }}",
+            "trilha": "={{ $('Consolidar').item.json.trilha }}",
+            "categoria": "={{ $('Consolidar').item.json.categoria }}",
+            "opcao": "={{ $('Consolidar').item.json.opcao }}",
+            "passo": "={{ $('Consolidar').item.json.passo }}",
+            "dados": "={{ $('Consolidar').item.json.dados }}",
+            "protocolo": "={{ $('Consolidar').item.json.protocolo }}",
+            "nome": "={{ $('Consolidar').item.json.nome }}",
+            "atualizado_em": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": ["phone"],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "node-salvar",
+      "name": "Salvar Estado",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [1560, 460],
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_POSTGRES_CRED",
+          "name": "Postgres BoraCare"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/{{ $('Consolidar').item.json.phoneNumberId }}/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{ $env.WHATSAPP_TOKEN }}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"messaging_product\": \"whatsapp\", \"recipient_type\": \"individual\", \"to\": \"{{ $('Consolidar').item.json.phone }}\", \"type\": \"text\", \"text\": { \"preview_url\": false, \"body\": {{ JSON.stringify($('Consolidar').item.json.reply) }} } }",
+        "options": {}
+      },
+      "id": "node-enviar",
+      "name": "Enviar WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1780, 460]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [[{ "node": "Normalizar", "type": "main", "index": 0 }]]
+    },
+    "Webhook Verify": {
+      "main": [[{ "node": "Token Válido?", "type": "main", "index": 0 }]]
+    },
+    "Token Válido?": {
+      "main": [
+        [{ "node": "Responder Challenge", "type": "main", "index": 0 }],
+        [{ "node": "Responder 403", "type": "main", "index": 0 }]
+      ]
+    },
+    "Normalizar": {
+      "main": [[{ "node": "Buscar Estado", "type": "main", "index": 0 }]]
+    },
+    "Buscar Estado": {
+      "main": [[{ "node": "Máquina de Estados", "type": "main", "index": 0 }]]
+    },
+    "Máquina de Estados": {
+      "main": [[{ "node": "Finalizar?", "type": "main", "index": 0 }]]
+    },
+    "Finalizar?": {
+      "main": [
+        [{ "node": "Gerar Protocolo", "type": "main", "index": 0 }],
+        [{ "node": "Consolidar", "type": "main", "index": 0 }]
+      ]
+    },
+    "Gerar Protocolo": {
+      "main": [[{ "node": "Aplicar Protocolo", "type": "main", "index": 0 }]]
+    },
+    "Aplicar Protocolo": {
+      "main": [[{ "node": "Registrar Google Sheets", "type": "main", "index": 0 }]]
+    },
+    "Registrar Google Sheets": {
+      "main": [[{ "node": "Restaurar", "type": "main", "index": 0 }]]
+    },
+    "Restaurar": {
+      "main": [[{ "node": "Consolidar", "type": "main", "index": 0 }]]
+    },
+    "Consolidar": {
+      "main": [[{ "node": "Salvar Estado", "type": "main", "index": 0 }]]
+    },
+    "Salvar Estado": {
+      "main": [[{ "node": "Enviar WhatsApp", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateId": "boracare-atendimento"
+  }
+}

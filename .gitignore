@@ -1,0 +1,14 @@
+# Segredos e variáveis de ambiente locais
+.env
+
+# Dados de volumes / runtime do Docker
+postgres/data/
+n8n/data/
+
+# Logs
+*.log
+
+# Sistema operacional
+Thumbs.db
+.DS_Store
+.tmp
