@@ -12,7 +12,7 @@
 
 ## Passo 1 — Configurar variáveis
 
-Na pasta `boracare/`:
+Na pasta `ominitech/`:
 
 ```powershell
 Copy-Item .env.example .env
@@ -43,7 +43,7 @@ docker compose up -d
 
 Na **primeira** subida:
 - O Postgres executa `postgres/init/01-init-databases.sql`, criando os bancos
-  `n8n` e `boracare` + as tabelas/função do BoraCare.
+  `n8n` e `ominitech` + as tabelas/função do Ominitech.
 - O n8n cria suas tabelas automaticamente.
 
 Acompanhe os logs:
@@ -59,14 +59,14 @@ docker compose logs -f n8n
 |---|---|---|
 | n8n | http://localhost:5678 | tela de criação do usuário (1º acesso) |
 
-Para checar o banco BoraCare:
+Para checar o banco Ominitech:
 
 ```powershell
-docker exec -it boracare-postgres psql -U boracare -d boracare -c "\dt"
-docker exec -it boracare-postgres psql -U boracare -d boracare -c "SELECT next_protocol();"
+docker exec -it ominitech-postgres psql -U ominitech -d ominitech -c "\dt"
+docker exec -it ominitech-postgres psql -U ominitech -d ominitech -c "SELECT next_protocol();"
 ```
 
-A última linha deve retornar algo como `BP-20260604-0001`.
+A última linha deve retornar algo como `OM-20260604-0001`.
 
 ## Comandos úteis
 

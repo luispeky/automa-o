@@ -60,7 +60,7 @@ No app: **WhatsApp → Configuration → Webhook → Edit**:
 
 | Campo | Valor |
 |---|---|
-| **Callback URL** | `https://SUA_URL_PUBLICA/webhook/boracare-webhook` |
+| **Callback URL** | `https://SUA_URL_PUBLICA/webhook/ominitech-webhook` |
 | **Verify token** | exatamente o `WHATSAPP_VERIFY_TOKEN` do `.env` |
 
 Ao clicar em **Verify and save**, a Meta faz um **GET** com `hub.challenge`. O workflow

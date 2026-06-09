@@ -1,18 +1,18 @@
 -- ============================================================
--- BoraCare - Inicialização do PostgreSQL
+-- Ominitech - Inicialização do PostgreSQL
 -- Executado automaticamente na PRIMEIRA subida do container.
--- Cria os 2 bancos (n8n, boracare) e a estrutura
--- de estado/protocolos do BoraCare.
+-- Cria os 2 bancos (n8n, ominitech) e a estrutura
+-- de estado/protocolos do Ominitech.
 -- ============================================================
 
 -- ---- Bancos de dados ----
 CREATE DATABASE n8n;
-CREATE DATABASE boracare;
+CREATE DATABASE ominitech;
 
 -- ============================================================
--- Estrutura do banco BoraCare
+-- Estrutura do banco Ominitech
 -- ============================================================
-\connect boracare
+\connect ominitech
 
 -- Estado da conversa (máquina de estados por telefone)
 CREATE TABLE IF NOT EXISTS conversation_state (
@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS atendimentos (
 );
 
 -- ============================================================
--- Função que gera o protocolo no formato BP-AAAAMMDD-XXXX
+-- Função que gera o protocolo no formato OM-AAAAMMDD-XXXX
 -- (XXXX = sequencial diário, reinicia a cada dia, fuso de Belém)
 -- ============================================================
 CREATE OR REPLACE FUNCTION next_protocol() RETURNS TEXT AS $$
@@ -61,6 +61,6 @@ BEGIN
   ON CONFLICT (dia) DO UPDATE SET seq = protocol_counter.seq + 1
   RETURNING seq INTO v_seq;
 
-  RETURN 'BP-' || to_char(v_dia, 'YYYYMMDD') || '-' || lpad(v_seq::text, 4, '0');
+  RETURN 'OM-' || to_char(v_dia, 'YYYYMMDD') || '-' || lpad(v_seq::text, 4, '0');
 END;
 $$ LANGUAGE plpgsql;

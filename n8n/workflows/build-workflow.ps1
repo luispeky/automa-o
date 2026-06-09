@@ -1,15 +1,15 @@
 # ============================================================
-# BoraCare - gera o workflow final do n8n a partir do template
+# Ominitech - gera o workflow final do n8n a partir do template
 # Insere com escape correto os trechos de código JS (Normalizar
 # e Máquina de Estados) no arquivo importável.
 #
 # Uso:  powershell -ExecutionPolicy Bypass -File build-workflow.ps1
-# Saída: boracare-atendimento.json
+# Saída: ominitech-atendimento.json
 # ============================================================
 $ErrorActionPreference = 'Stop'
 $root     = Split-Path -Parent $MyInvocation.MyCommand.Path
-$template = Join-Path $root 'boracare-atendimento.template.json'
-$output   = Join-Path $root 'boracare-atendimento.json'
+$template = Join-Path $root 'ominitech-atendimento.template.json'
+$output   = Join-Path $root 'ominitech-atendimento.json'
 
 # ------------------------------------------------------------
 # Código do nó "Normalizar" (extrai telefone + texto do payload)
@@ -82,9 +82,9 @@ if (row.atualizado_em && etapa !== 'MENU_INICIAL') {
   }
 }
 
-const GREETING = 'Olá! 👋\nSeja bem-vindo(a) à *BoraCare*, a central de atendimento da *BoraPará*.\n\nDigite o número da opção desejada:\n\n*1* - Passageiro\n*2* - Motorista Parceiro\n\n_(digite *0* a qualquer momento para voltar ao início)_';
-const MENU_PASS = '*BoraCare • Passageiro*\n\nComo podemos te ajudar? Digite o número:\n\n*1* - Problemas com corrida\n*2* - Cobrança ou pagamento\n*3* - Objeto esquecido\n*4* - Cadastro e aplicativo\n*5* - Segurança\n*6* - Sugestão ou elogio\n*7* - Falar com um atendente\n\n_(digite *0* para voltar)_';
-const MENU_MOTO = '*BoraCare • Motorista Parceiro*\n\nComo podemos te ajudar? Digite o número:\n\n*1* - Cadastro e documentação\n*2* - Corridas e passageiros\n*3* - Financeiro e repasses\n*4* - Conta bloqueada\n*5* - Aplicativo e suporte técnico\n*6* - Segurança\n*7* - Falar com um atendente\n\n_(digite *0* para voltar)_';
+const GREETING = 'Olá! 👋\nSeja bem-vindo(a) à *Ominitech*, sua central de atendimento.\n\nDigite o número da opção desejada:\n\n*1* - Passageiro\n*2* - Motorista Parceiro\n\n_(digite *0* a qualquer momento para voltar ao início)_';
+const MENU_PASS = '*Ominitech • Passageiro*\n\nComo podemos te ajudar? Digite o número:\n\n*1* - Problemas com corrida\n*2* - Cobrança ou pagamento\n*3* - Objeto esquecido\n*4* - Cadastro e aplicativo\n*5* - Segurança\n*6* - Sugestão ou elogio\n*7* - Falar com um atendente\n\n_(digite *0* para voltar)_';
+const MENU_MOTO = '*Ominitech • Motorista Parceiro*\n\nComo podemos te ajudar? Digite o número:\n\n*1* - Cadastro e documentação\n*2* - Corridas e passageiros\n*3* - Financeiro e repasses\n*4* - Conta bloqueada\n*5* - Aplicativo e suporte técnico\n*6* - Segurança\n*7* - Falar com um atendente\n\n_(digite *0* para voltar)_';
 
 const MAP = {
   PASSAGEIRO: {

@@ -13,7 +13,7 @@ Envie **qualquer** mensagem (ex.: `oi`) para o número da central.
 **Esperado (resposta automática):**
 ```
 Olá! 👋
-Seja bem-vindo(a) à BoraCare, a central de atendimento da BoraPará.
+Seja bem-vindo(a) à Ominitech, sua central de atendimento.
 
 Digite o número da opção desejada:
 
@@ -26,16 +26,16 @@ Digite o número da opção desejada:
 
 Sequência de mensagens e respostas esperadas:
 
-| Você envia | BoraCare responde |
+| Você envia | Ominitech responde |
 |---|---|
 | `1` | submenu **Passageiro** (1 a 7) |
 | `1` | "Informe a *data e horário* da corrida:" |
 | `Ontem 20h` | "Qual o *local de origem e destino*?" |
 | `Centro → Marco` | "Descreva o *problema* ocorrido:" |
-| `Motorista cancelou na hora` | ✅ **Atendimento registrado** + **Protocolo BP-AAAAMMDD-0001** |
+| `Motorista cancelou na hora` | ✅ **Atendimento registrado** + **Protocolo OM-AAAAMMDD-0001** |
 
 Ao final, confira:
-- A mensagem traz um protocolo no formato `BP-AAAAMMDD-XXXX`.
+- A mensagem traz um protocolo no formato `OM-AAAAMMDD-XXXX`.
 - Uma **nova linha** apareceu na planilha do Google Sheets (aba `Atendimentos`).
 
 ## Teste 3 — Falar com atendente (handoff direto)
@@ -63,7 +63,7 @@ protocolo gerado e registrado.
 
 **Estado no banco:**
 ```powershell
-docker exec -it boracare-postgres psql -U boracare -d boracare `
+docker exec -it ominitech-postgres psql -U ominitech -d ominitech `
   -c "SELECT phone, etapa, trilha, categoria, passo, protocolo FROM conversation_state;"
 ```
 
@@ -81,9 +81,9 @@ docker compose logs -f n8n
 |---|---|---|
 | Não responde nada | workflow inativo / webhook não chega | ativar workflow; conferir webhook verificado e campo `messages` assinado na Meta |
 | Erro 401 ao enviar | token expirado | renovar `WHATSAPP_TOKEN` (System User token permanente) |
-| Erro no nó Postgres | credencial aponta p/ banco errado | Database deve ser `boracare`, host `postgres` |
+| Erro no nó Postgres | credencial aponta p/ banco errado | Database deve ser `ominitech`, host `postgres` |
 | Erro no Google Sheets | cabeçalhos divergentes / sem permissão | linha 1 deve ter as 8 colunas; planilha compartilhada com a Service Account |
-| Protocolo não gera | função ausente | `SELECT next_protocol();` no banco `boracare` |
+| Protocolo não gera | função ausente | `SELECT next_protocol();` no banco `ominitech` |
 | Mensagem sem quebras de linha | normal no app — o `\n` vira nova linha no WhatsApp | — |
 
 ## Checklist de aceite
@@ -91,7 +91,7 @@ docker compose logs -f n8n
 - [ ] Saudação aparece ao primeiro contato
 - [ ] Submenus de Passageiro e Motorista corretos
 - [ ] Coleta sequencial funciona (1 pergunta por vez)
-- [ ] Protocolo `BP-AAAAMMDD-XXXX` sequencial
+- [ ] Protocolo `OM-AAAAMMDD-XXXX` sequencial
 - [ ] Linha registrada no Google Sheets
 - [ ] `0` reinicia o atendimento
 - [ ] Opção inválida reexibe o menu

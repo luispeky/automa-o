@@ -1,5 +1,5 @@
 # ============================================================
-# BoraCare - Central de Atendimento WhatsApp (BoraPará)
+# Ominitech - Central de Atendimento WhatsApp (Ominitech)
 # Stack: WhatsApp Cloud API (Meta) + n8n + PostgreSQL
 # ============================================================
 # Suba com:  docker compose up -d
@@ -7,11 +7,11 @@
 
 services:
   # ----------------------------------------------------------
-  # Banco de dados único com 2 bancos (n8n, boracare)
+  # Banco de dados único com 2 bancos (n8n, ominitech)
   # ----------------------------------------------------------
   postgres:
     image: postgres:16-alpine
-    container_name: boracare-postgres
+    container_name: ominitech-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -20,7 +20,7 @@ services:
       TZ: ${GENERIC_TIMEZONE}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      # Scripts de inicialização (criam os 3 bancos + tabelas BoraCare)
+      # Scripts de inicialização (criam os 3 bancos + tabelas Ominitech)
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
@@ -28,7 +28,7 @@ services:
       timeout: 5s
       retries: 10
     networks:
-      - boracare-net
+      - ominitech-net
 
   # ----------------------------------------------------------
   # n8n - orquestração do fluxo de atendimento
@@ -40,7 +40,7 @@ services:
   # ----------------------------------------------------------
   n8n:
     image: n8nio/n8n:latest
-    container_name: boracare-n8n
+    container_name: ominitech-n8n
     restart: unless-stopped
     depends_on:
       postgres:
@@ -75,12 +75,12 @@ services:
     volumes:
       - n8n_data:/home/node/.n8n
     networks:
-      - boracare-net
+      - ominitech-net
 
 volumes:
   postgres_data:
   n8n_data:
 
 networks:
-  boracare-net:
+  ominitech-net:
     driver: bridge

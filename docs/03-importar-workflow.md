@@ -16,13 +16,13 @@ Em **Credentials → New → Postgres**:
 | Campo | Valor |
 |---|---|
 | Host | `postgres` |
-| Database | `boracare` |
-| User | `boracare` (o do `.env`) |
+| Database | `ominitech` |
+| User | `ominitech` (o do `.env`) |
 | Password | a senha do `.env` |
 | Port | `5432` |
 | SSL | `disable` |
 
-Salve com o nome **`Postgres BoraCare`**.
+Salve com o nome **`Postgres Ominitech`**.
 
 ### b) Google Sheets (Service Account)
 
@@ -37,13 +37,13 @@ Salve com o nome **`Postgres BoraCare`**.
    - Copie o **ID da planilha** (na URL, entre `/d/` e `/edit`) e coloque em
      `GOOGLE_SHEET_ID` no `.env`; depois rode `docker compose up -d` para aplicar.
 3. No n8n, **Credentials → New → Google Service Account API** e cole o conteúdo do JSON.
-   Salve como **`Google Service Account BoraCare`**.
+   Salve como **`Google Service Account Ominitech`**.
 
 ## Passo 3 — Importar o fluxo
 
 1. No n8n: menu **(⋯) → Import from File**.
-2. Selecione `n8n/workflows/boracare-atendimento.json`.
-3. O fluxo **BoraCare - Atendimento WhatsApp** aparece no canvas.
+2. Selecione `n8n/workflows/ominitech-atendimento.json`.
+3. O fluxo **Ominitech - Atendimento WhatsApp** aparece no canvas.
 
 ## Passo 4 — Vincular credenciais
 
@@ -52,10 +52,10 @@ escolha a credencial correta:
 
 | Nó | Credencial |
 |---|---|
-| Buscar Estado | Postgres BoraCare |
-| Gerar Protocolo | Postgres BoraCare |
-| Salvar Estado | Postgres BoraCare |
-| Registrar Google Sheets | Google Service Account BoraCare |
+| Buscar Estado | Postgres Ominitech |
+| Gerar Protocolo | Postgres Ominitech |
+| Salvar Estado | Postgres Ominitech |
+| Registrar Google Sheets | Google Service Account Ominitech |
 
 No nó **Registrar Google Sheets**, confirme em *Document* a planilha (via
 `{{ $env.GOOGLE_SHEET_ID }}`) e em *Sheet* selecione a aba **Atendimentos**.
@@ -65,14 +65,14 @@ No nó **Registrar Google Sheets**, confirme em *Document* a planilha (via
 Clique no toggle **Active** (canto superior direito). Isso publica o webhook no caminho:
 
 ```
-/webhook/boracare-webhook
+/webhook/ominitech-webhook
 ```
 
 Esse é o endpoint que você cadastra na Meta como **Callback URL**, usando a sua URL
 pública HTTPS (ver [02-execucao.md](02-execucao.md)):
 
 ```
-https://SUA_URL_PUBLICA/webhook/boracare-webhook
+https://SUA_URL_PUBLICA/webhook/ominitech-webhook
 ```
 
 O mesmo caminho atende a **GET** (verificação `hub.challenge` da Meta) e a **POST**
@@ -96,7 +96,7 @@ Webhook → Normalizar → Buscar Estado → Máquina de Estados → Finalizar?
   status (entregue/lido) e eventos sem mensagem.
 - **Buscar Estado**: garante uma linha em `conversation_state` (cria se novo).
 - **Máquina de Estados**: decide a resposta, o próximo estado e se finaliza.
-- **Gerar Protocolo**: `SELECT next_protocol()` → `BP-AAAAMMDD-XXXX`.
+- **Gerar Protocolo**: `SELECT next_protocol()` → `OM-AAAAMMDD-XXXX`.
 - **Registrar Google Sheets**: grava a linha do atendimento.
 - **Salvar Estado / Enviar WhatsApp**: persiste o estado e responde ao cliente.
 

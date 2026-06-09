@@ -1,4 +1,4 @@
-# Automação
+# Ominitech
 
 Atendimento inicial automatizado no WhatsApp por **menus numéricos**, com
 encaminhamento para atendimento humano. Sem IA nesta versão — foco em
@@ -10,7 +10,7 @@ encaminhamento para atendimento humano. Sem IA nesta versão — foco em
 |---|---|
 | **WhatsApp Cloud API (Meta)** | Gateway **oficial** do WhatsApp (enviar/receber mensagens) — hospedado pela Meta |
 | **n8n** | Orquestração do fluxo (máquina de estados) |
-| **PostgreSQL** | Estado da conversa + protocolos (banco único, 2 bancos: n8n + boracare) |
+| **PostgreSQL** | Estado da conversa + protocolos (banco único, 2 bancos: n8n + ominitech) |
 | **Google Sheets** | Registro final dos atendimentos |
 
 > **API oficial:** este projeto usa a WhatsApp Cloud API da Meta (não a Evolution/Baileys).
@@ -21,7 +21,7 @@ encaminhamento para atendimento humano. Sem IA nesta versão — foco em
 ## Estrutura do projeto
 
 ```
-boracare/
+ominitech/
 ├── docker-compose.yml          # toda a infraestrutura
 ├── .env / .env.example         # variáveis e segredos
 ├── README.md
@@ -36,8 +36,8 @@ boracare/
 │   └── README-config.md        # configurar app Meta + webhook
 └── n8n/
     └── workflows/
-        ├── boracare-atendimento.json          # << IMPORTE ESTE no n8n
-        ├── boracare-atendimento.template.json # fonte (com placeholders)
+        ├── ominitech-atendimento.json          # << IMPORTE ESTE no n8n
+        ├── ominitech-atendimento.template.json # fonte (com placeholders)
         └── build-workflow.ps1                 # regenera o JSON final
 ```
 
@@ -75,12 +75,12 @@ SUBMENU (7 opções por trilha)
 COLETA de dados (perguntas da opção)
       │
       ▼
-Protocolo BP-AAAAMMDD-XXXX  +  Google Sheets  +  handoff humano
+Protocolo OM-AAAAMMDD-XXXX  +  Google Sheets  +  handoff humano
 ```
 
 > Comandos globais: digite **0** (ou *menu*) a qualquer momento para voltar ao início.
 
 ## Protocolo
 
-Formato **`BP-AAAAMMDD-XXXX`**, com `XXXX` sequencial diário gerado pela função
+Formato **`OM-AAAAMMDD-XXXX`**, com `XXXX` sequencial diário gerado pela função
 PostgreSQL `next_protocol()` (reinicia a cada dia, fuso `America/Belem`).

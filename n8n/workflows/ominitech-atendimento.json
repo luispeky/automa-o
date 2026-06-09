@@ -1,10 +1,10 @@
 {
-  "name": "BoraCare - Atendimento WhatsApp",
+  "name": "Ominitech - Atendimento WhatsApp",
   "nodes": [
     {
       "parameters": {
         "httpMethod": "POST",
-        "path": "boracare-webhook",
+        "path": "ominitech-webhook",
         "responseMode": "onReceived",
         "options": {}
       },
@@ -13,12 +13,12 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [240, 320],
-      "webhookId": "boracare-webhook"
+      "webhookId": "ominitech-webhook"
     },
     {
       "parameters": {
         "httpMethod": "GET",
-        "path": "boracare-webhook",
+        "path": "ominitech-webhook",
         "responseMode": "responseNode",
         "options": {}
       },
@@ -27,7 +27,7 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [240, 60],
-      "webhookId": "boracare-webhook-verify"
+      "webhookId": "ominitech-webhook-verify"
     },
     {
       "parameters": {
@@ -82,7 +82,7 @@
     },
     {
       "parameters": {
-        "jsCode": "@@NORMALIZAR@@"
+        "jsCode": "const body = $json.body || $json;\n// SÃ³ processa eventos de conta WhatsApp Business\nif (body.object \u0026\u0026 body.object !== \u0027whatsapp_business_account\u0027) { return []; }\nconst entry = (body.entry \u0026\u0026 body.entry[0]) || {};\nconst change = (entry.changes \u0026\u0026 entry.changes[0]) || {};\nconst value = change.value || {};\n// Ignora callbacks de status (sent/delivered/read) e payloads sem mensagem\nconst messages = value.messages || [];\nif (!messages.length) { return []; }\nconst m = messages[0];\n// \"from\" jÃ¡ vem em formato internacional (ex.: 5591999999999). Respondemos a ele.\nconst phone = m.from || \u0027\u0027;\nif (!phone) { return []; }\n// Extrai o texto conforme o tipo de mensagem suportado\nlet text = \u0027\u0027;\nif (m.type === \u0027text\u0027) {\n  text = (m.text \u0026\u0026 m.text.body) || \u0027\u0027;\n} else if (m.type === \u0027interactive\u0027) {\n  const it = m.interactive || {};\n  text = (it.button_reply \u0026\u0026 (it.button_reply.title || it.button_reply.id))\n      || (it.list_reply \u0026\u0026 (it.list_reply.title || it.list_reply.id))\n      || \u0027\u0027;\n} else if (m.type === \u0027button\u0027) {\n  text = (m.button \u0026\u0026 m.button.text) || \u0027\u0027;\n}\ntext = (text || \u0027\u0027).toString().trim();\nif (!text) { return []; }\nconst contact = (value.contacts \u0026\u0026 value.contacts[0]) || {};\nconst pushName = (contact.profile \u0026\u0026 contact.profile.name) || \u0027\u0027;\n// ID do nÃºmero remetente da central (usado na URL de envio); fallback p/ env\nconst phoneNumberId = (value.metadata \u0026\u0026 value.metadata.phone_number_id)\n  || $env.WHATSAPP_PHONE_NUMBER_ID || \u0027\u0027;\nreturn [{ json: { phone, text, pushName, phoneNumberId, event: \u0027messages\u0027 } }];"
       },
       "id": "node-normalizar",
       "name": "Normalizar",
@@ -106,13 +106,13 @@
       "credentials": {
         "postgres": {
           "id": "REPLACE_POSTGRES_CRED",
-          "name": "Postgres BoraCare"
+          "name": "Postgres Ominitech"
         }
       }
     },
     {
       "parameters": {
-        "jsCode": "@@MAQUINA@@"
+        "jsCode": "const norm = $(\u0027Normalizar\u0027).first().json;\nconst row = $json;\nconst t = (norm.text || \u0027\u0027).trim();\nconst lower = t.toLowerCase();\nconst phone = row.phone || norm.phone;\nconst nome = row.nome || norm.pushName || \u0027\u0027;\nconst phoneNumberId = norm.phoneNumberId;\n\nlet etapa = row.etapa || \u0027MENU_INICIAL\u0027;\nlet trilha = row.trilha || null;\nlet opcao = row.opcao || null;\nlet passo = row.passo || 0;\nlet categoria = row.categoria || null;\nlet dados = {};\ntry { dados = row.dados ? JSON.parse(row.dados) : {}; } catch (e) { dados = {}; }\nif (!Array.isArray(dados.respostas)) { dados.respostas = []; }\n\n// === Timeout de inatividade: apos N minutos sem mensagem, reinicia o atendimento ===\nconst TIMEOUT_MIN = 30;\nif (row.atualizado_em \u0026\u0026 etapa !== \u0027MENU_INICIAL\u0027) {\n  const _ultMs = new Date(row.atualizado_em).getTime();\n  if (!isNaN(_ultMs) \u0026\u0026 ($now.toMillis() - _ultMs) \u003e= TIMEOUT_MIN * 60000) {\n    etapa = \u0027MENU_INICIAL\u0027; trilha = null; opcao = null; passo = 0; categoria = null; dados = { respostas: [] };\n  }\n}\n\nconst GREETING = \u0027OlÃ¡! ðŸ‘‹\\nSeja bem-vindo(a) Ã  *Ominitech*, sua central de atendimento.\\n\\nDigite o nÃºmero da opÃ§Ã£o desejada:\\n\\n*1* - Passageiro\\n*2* - Motorista Parceiro\\n\\n_(digite *0* a qualquer momento para voltar ao inÃ­cio)_\u0027;\nconst MENU_PASS = \u0027*Ominitech â€¢ Passageiro*\\n\\nComo podemos te ajudar? Digite o nÃºmero:\\n\\n*1* - Problemas com corrida\\n*2* - CobranÃ§a ou pagamento\\n*3* - Objeto esquecido\\n*4* - Cadastro e aplicativo\\n*5* - SeguranÃ§a\\n*6* - SugestÃ£o ou elogio\\n*7* - Falar com um atendente\\n\\n_(digite *0* para voltar)_\u0027;\nconst MENU_MOTO = \u0027*Ominitech â€¢ Motorista Parceiro*\\n\\nComo podemos te ajudar? Digite o nÃºmero:\\n\\n*1* - Cadastro e documentaÃ§Ã£o\\n*2* - Corridas e passageiros\\n*3* - Financeiro e repasses\\n*4* - Conta bloqueada\\n*5* - Aplicativo e suporte tÃ©cnico\\n*6* - SeguranÃ§a\\n*7* - Falar com um atendente\\n\\n_(digite *0* para voltar)_\u0027;\n\nconst MAP = {\n  PASSAGEIRO: {\n    1: { categoria: \u0027Problemas com corrida\u0027, perguntas: [\u0027Informe a *data e horÃ¡rio* da corrida:\u0027, \u0027Qual o *local de origem e destino*?\u0027, \u0027Descreva o *problema* ocorrido:\u0027] },\n    2: { categoria: \u0027CobranÃ§a ou pagamento\u0027, perguntas: [\u0027Qual o *valor* envolvido?\u0027, \u0027Qual a *forma de pagamento* (cartÃ£o, Pix, dinheiro)?\u0027, \u0027Descreva o *problema* na cobranÃ§a:\u0027] },\n    3: { categoria: \u0027Objeto esquecido\u0027, perguntas: [\u0027Informe a *data e horÃ¡rio* da corrida:\u0027, \u0027Descreva o *objeto* esquecido:\u0027] },\n    4: { categoria: \u0027Cadastro e aplicativo\u0027, perguntas: [\u0027Qual o *tipo de problema* (cadastro, login, app travando...)?\u0027, \u0027Descreva o que estÃ¡ acontecendo:\u0027] },\n    5: { categoria: \u0027SeguranÃ§a\u0027, perguntas: [\u0027Descreva com detalhes o *ocorrido de seguranÃ§a*:\u0027] },\n    6: { categoria: \u0027SugestÃ£o ou elogio\u0027, perguntas: [\u0027Escreva sua *sugestÃ£o ou elogio*:\u0027] },\n    7: { categoria: \u0027Falar com um atendente\u0027, perguntas: [] }\n  },\n  MOTORISTA: {\n    1: { categoria: \u0027Cadastro e documentaÃ§Ã£o\u0027, perguntas: [\u0027Qual *documento ou etapa* do cadastro?\u0027, \u0027Descreva a situaÃ§Ã£o:\u0027] },\n    2: { categoria: \u0027Corridas e passageiros\u0027, perguntas: [\u0027Informe a *data e horÃ¡rio* da corrida:\u0027, \u0027Descreva o ocorrido:\u0027] },\n    3: { categoria: \u0027Financeiro e repasses\u0027, perguntas: [\u0027Qual o *perÃ­odo e/ou valor* do repasse?\u0027, \u0027Descreva o problema financeiro:\u0027] },\n    4: { categoria: \u0027Conta bloqueada\u0027, perguntas: [\u0027Informe o *e-mail ou telefone* da conta:\u0027, \u0027Quando vocÃª notou o bloqueio?\u0027] },\n    5: { categoria: \u0027Aplicativo e suporte tÃ©cnico\u0027, perguntas: [\u0027Qual o *problema tÃ©cnico*?\u0027, \u0027Descreva o que acontece:\u0027] },\n    6: { categoria: \u0027SeguranÃ§a\u0027, perguntas: [\u0027Descreva o *ocorrido de seguranÃ§a*:\u0027] },\n    7: { categoria: \u0027Falar com um atendente\u0027, perguntas: [] }\n  }\n};\n\nfunction mensagemFinal(cat, direto) {\n  const intro = direto\n    ? \u0027Tudo certo! Vamos te encaminhar para um atendente. ðŸ™Œ\u0027\n    : \u0027âœ… Atendimento registrado com sucesso!\u0027;\n  return intro\n    + \u0027\\n\\n*Protocolo:* {{PROTOCOLO}}\\n*Assunto:* \u0027 + cat\n    + \u0027\\n\\nSuas informaÃ§Ãµes foram encaminhadas para nossa equipe e um *atendente humano* darÃ¡ continuidade por aqui em breve.\u0027\n    + \u0027\\n\\nGuarde o nÃºmero do protocolo. ðŸ“Œ\\n_(digite *0* para iniciar um novo atendimento)_\u0027;\n}\n\nlet reply = \u0027\u0027;\nlet finalizar = false;\nlet prioridade = false;\n\nfunction resetInicio() {\n  etapa = \u0027MENU_INICIAL\u0027; trilha = null; opcao = null; passo = 0; categoria = null; dados = { respostas: [] };\n}\n\nif (lower === \u00270\u0027 || lower === \u0027menu\u0027 || lower === \u0027inicio\u0027 || lower === \u0027inÃ­cio\u0027) {\n  resetInicio();\n  reply = GREETING;\n} else if (etapa === \u0027FINALIZADO\u0027) {\n  resetInicio();\n  reply = GREETING;\n} else if (etapa === \u0027MENU_INICIAL\u0027) {\n  if (t === \u00271\u0027) { trilha = \u0027PASSAGEIRO\u0027; etapa = \u0027MENU_PASSAGEIRO\u0027; reply = MENU_PASS; }\n  else if (t === \u00272\u0027) { trilha = \u0027MOTORISTA\u0027; etapa = \u0027MENU_MOTORISTA\u0027; reply = MENU_MOTO; }\n  else { reply = GREETING; }\n} else if (etapa === \u0027MENU_PASSAGEIRO\u0027 || etapa === \u0027MENU_MOTORISTA\u0027) {\n  const opt = parseInt(t, 10);\n  const cfg = MAP[trilha] ? MAP[trilha][opt] : null;\n  if (cfg) {\n    opcao = opt;\n    categoria = cfg.categoria;\n    dados = { respostas: [] };\n    prioridade = (cfg.categoria === \u0027SeguranÃ§a\u0027);\n    if (cfg.perguntas.length === 0) {\n      finalizar = true; etapa = \u0027FINALIZADO\u0027;\n      reply = mensagemFinal(categoria, true);\n    } else {\n      etapa = \u0027COLETA\u0027; passo = 0;\n      reply = cfg.perguntas[0];\n    }\n  } else {\n    const m = (etapa === \u0027MENU_PASSAGEIRO\u0027) ? MENU_PASS : MENU_MOTO;\n    reply = \u0027âš ï¸ OpÃ§Ã£o invÃ¡lida. Tente novamente.\\n\\n\u0027 + m;\n  }\n} else if (etapa === \u0027COLETA\u0027) {\n  const cfg = MAP[trilha][opcao];\n  dados.respostas.push({ pergunta: cfg.perguntas[passo], resposta: t });\n  passo = passo + 1;\n  prioridade = (categoria === \u0027SeguranÃ§a\u0027);\n  if (passo \u003c cfg.perguntas.length) {\n    reply = cfg.perguntas[passo];\n  } else {\n    finalizar = true; etapa = \u0027FINALIZADO\u0027;\n    reply = mensagemFinal(categoria, false);\n  }\n} else {\n  resetInicio();\n  reply = GREETING;\n}\n\nconst dadosResumo = dados.respostas\n  .map(function (r) { return r.pergunta.replace(/\\*/g, \u0027\u0027) + \u0027 -\u003e \u0027 + r.resposta; })\n  .join(\u0027 | \u0027);\nconst status = prioridade ? \u0027URGENTE - Aguardando atendente\u0027 : \u0027Aguardando atendente\u0027;\n\nreturn [{\n  json: {\n    phone: phone,\n    phoneNumberId: phoneNumberId,\n    nome: nome,\n    etapa: etapa,\n    trilha: trilha,\n    opcao: opcao,\n    passo: passo,\n    dados: JSON.stringify(dados),\n    categoria: categoria,\n    protocolo: null,\n    reply: reply,\n    finalizar: finalizar,\n    prioridade: prioridade,\n    dadosResumo: dadosResumo,\n    status: status\n  }\n}];"
       },
       "id": "node-maquina",
       "name": "Máquina de Estados",
@@ -165,7 +165,7 @@
       "credentials": {
         "postgres": {
           "id": "REPLACE_POSTGRES_CRED",
-          "name": "Postgres BoraCare"
+          "name": "Postgres Ominitech"
         }
       }
     },
@@ -219,7 +219,7 @@
       "credentials": {
         "googleApi": {
           "id": "REPLACE_GOOGLE_CRED",
-          "name": "Google Service Account BoraCare"
+          "name": "Google Service Account Ominitech"
         }
       }
     },
@@ -283,7 +283,7 @@
       "credentials": {
         "postgres": {
           "id": "REPLACE_POSTGRES_CRED",
-          "name": "Postgres BoraCare"
+          "name": "Postgres Ominitech"
         }
       }
     },
@@ -363,6 +363,6 @@
   },
   "pinData": {},
   "meta": {
-    "templateId": "boracare-atendimento"
+    "templateId": "ominitech-atendimento"
   }
 }

@@ -1,4 +1,4 @@
-# Configuração da WhatsApp Cloud API (BoraCare)
+# Configuração da WhatsApp Cloud API (Ominitech)
 
 Este projeto usa a **WhatsApp Cloud API oficial da Meta** — não a Evolution/Baileys.
 O gateway é hospedado pela Meta (`https://graph.facebook.com`); o n8n apenas **recebe**
@@ -39,10 +39,10 @@ A Meta chama o seu webhook pela internet, então o n8n precisa de uma **URL púb
   ```
   Use a URL HTTPS gerada. Defina também `WEBHOOK_URL` no n8n para essa URL pública.
 
-O endpoint do webhook do workflow é o caminho `/webhook/boracare-webhook`, ou seja:
+O endpoint do webhook do workflow é o caminho `/webhook/ominitech-webhook`, ou seja:
 
 ```
-https://SEU_DOMINIO_PUBLICO/webhook/boracare-webhook
+https://SEU_DOMINIO_PUBLICO/webhook/ominitech-webhook
 ```
 
 ## Cadastrar o webhook no painel da Meta
@@ -51,7 +51,7 @@ App → **WhatsApp → Configuration → Webhook → Edit**:
 
 | Campo | Valor |
 |---|---|
-| **Callback URL** | `https://SEU_DOMINIO_PUBLICO/webhook/boracare-webhook` |
+| **Callback URL** | `https://SEU_DOMINIO_PUBLICO/webhook/ominitech-webhook` |
 | **Verify token** | o mesmo valor de `WHATSAPP_VERIFY_TOKEN` |
 
 Ao salvar, a Meta faz um **GET** com `hub.mode`, `hub.verify_token` e `hub.challenge`.
@@ -92,7 +92,7 @@ Content-Type: application/json
 ## Janela de 24 horas (importante)
 
 A Cloud API só permite **texto livre** dentro da **janela de 24h** após a última mensagem
-do cliente. Como o BoraCare é **reativo** (o cliente sempre escreve primeiro e a resposta é
+do cliente. Como o Ominitech é **reativo** (o cliente sempre escreve primeiro e a resposta é
 imediata), o fluxo de menus funciona sem *templates*. Se um dia você quiser **iniciar**
 conversa (fora da janela), aí sim precisará de **message templates** aprovados pela Meta.
 
